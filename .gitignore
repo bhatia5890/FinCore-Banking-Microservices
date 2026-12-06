@@ -1,0 +1,35 @@
+# Java / Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/secrets/
+*.pem
+*.key
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Runtime data
+mysql-data/
+redis-data/
+
+# Local backups and exported archives
+*.zip
+*.tar.gz
+kafka-logs-backup/
+docker-compose.yml.session6-backup
+
+# Local runtime data
+**/data/

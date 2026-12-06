@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "FinCore - API and Resilience Checks",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Smoke checks are safe. Account creation and payment creation are mutating operations: use a disposable local test user and accounts only."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": "test.user@example.com"
+    },
+    {
+      "key": "password",
+      "value": "ChangeThisPassword123!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "fromAccount",
+      "value": "REPLACE_WITH_TEST_ACCOUNT"
+    },
+    {
+      "key": "toAccount",
+      "value": "REPLACE_WITH_TEST_ACCOUNT"
+    },
+    {
+      "key": "referenceId",
+      "value": "postman-test-ref-001"
+    },
+    {
+      "key": "amount",
+      "value": "1.00"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Register (mutates auth DB)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "Login (saves JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.token) pm.collectionVariables.set(\"token\", body.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Auth Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Account (mutating request requires test data)",
+      "item": [
+        {
+          "name": "List My Accounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/accounts"
+          }
+        },
+        {
+          "name": "Create Savings Account (mutates account DB)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"SAVINGS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/accounts"
+          }
+        },
+        {
+          "name": "Account Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accounts/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Payment (money movement; use disposable local accounts)",
+      "item": [
+        {
+          "name": "List My Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "Create Payment (MUTATES BALANCES)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"referenceId\": \"{{referenceId}}\",\n  \"fromAccount\": \"{{fromAccount}}\",\n  \"toAccount\": \"{{toAccount}}\",\n  \"amount\": {{amount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/payments"
+          }
+        },
+        {
+          "name": "Payment Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payments/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Resilience and Actuator",
+      "item": [
+        {
+          "name": "Gateway Actuator Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "Payment Circuit Breaker Registry",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/actuator/circuitbreakers"
+          }
+        },
+        {
+          "name": "Payment Circuit Breaker Events",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8083/actuator/circuitbreakerevents"
+          }
+        }
+      ]
+    }
+  ]
+}
